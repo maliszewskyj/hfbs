@@ -81,7 +81,7 @@ int share_update(Tcl_Interp * interp, int objc, char * objv[])
     fprintf(stderr,"Error determining acquisition mode from semaphore.\n");
   } else {
     vme_mode = semval;
-    //printf("Acquisition mode = %d\n",vme_mode);
+    fprintf(stderr,"Update: Acquisition mode = %d\n",vme_mode);
   }
 
   /* Read semaphores to determine live acquisition time */
@@ -89,6 +89,7 @@ int share_update(Tcl_Interp * interp, int objc, char * objv[])
     fprintf(stderr,"Error determining acquisition mode from semaphore.\n");
   } else {
     live_time = (float) semval;
+    fprintf(stderr,"Update: Live time = %f\n",live_time);
   }
 
   memset(Remote,0,sizeof(Remote));
@@ -174,9 +175,9 @@ int share_split(Tcl_Interp *interp, int objc, char * objv[])
     /* Cover our butts in case there are not any points in the scan */
     if (ntch == 0) {
       for (i=0;i<20;i++) 
-	*(array1 + i * NTCHAN) =  0.0;
+		*(array1 + i * NTCHAN) =  0.0;
       for (i=19;i<20;i++) 
-	*(array1 + i * NTCHAN) = 1.0;
+		*(array1 + i * NTCHAN) = 1.0;
       ntch = 1;
     } 
   } else {
@@ -279,24 +280,26 @@ int share_dsum(Tcl_Interp *interp, int objc, const char * objv[])
     }
     for (i=0;i<listObjc;i++) {
       if (Tcl_GetIntFromObj(interp,listObjv[i],&ival) != TCL_OK) {
-	Tcl_SetResult(interp,"expecting integers for mask",TCL_STATIC);
-	return TCL_ERROR;
+	    Tcl_SetResult(interp,"expecting integers for mask",TCL_STATIC);
+	    return TCL_ERROR;
       }
       mask[i] = (ival==0) ? 0 : 1;
     }
   }
 
+  // If this is a scan we need to only push out the scan data
+
   memset(data,0,sizeof(data));
-  for (i=0;i<NTCHAN;i++){
+  for (i=0;i<ntch;i++){
     for (j=0;j<17;j++) {
       if (mask[j]) {
-	data[i] += Counts[j][i];
+		data[i] += Counts[j][i];
       }
     }
   }
 
   optr = Tcl_NewListObj(0,NULL);
-  for (i=0;i<NTCHAN;i++) {
+  for (i=0;i<ntch;i++) {
     Tcl_ListObjAppendElement(interp,optr,Tcl_NewDoubleObj(data[i]));
   }
   Tcl_SetObjResult(interp,optr);

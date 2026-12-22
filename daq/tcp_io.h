@@ -60,12 +60,12 @@
 #define PRM_EVT_GEN  30 /* Generate Event File */
 #define PRM_EVT_FILE 31 /* Event File Name */
 #define PRM_EVT_PRE  32 /* Event File Prefix */
-#define PRM_TPRESET  33 /* Time Preset */
+#define PRM_TPRESET  33 /* Time Preset in usec */
 #define PRM_CCD_SAFE 34 /* CCD Safe to Proceed */
 #define PRM_CCD_GAIN 35 /* CCD Gain */
-#define PRM_HST_MODE 36 /* Histogram mode */
-#define PRM_NFRAMES  37 /* Number of acquisition frames */
-#define PRM_SCALERS  38 /* Accumulated scaler counts */
+#define PRM_HST_MODE 40 /* Histogram mode */
+#define PRM_ACCUM_US 41 /* Accumulated time in usec */
+#define PRM_SCALERS  42 /* Accumulated scaler counts */
 
 /*
  * Status word defines
@@ -82,7 +82,7 @@
 //#define MAXBUF     2048        /* Xmit and recv buffer length (in longwords)*/
 //#define MAXBLOCK     2048
 #define MAXBLOCK     327680
-#define MAXBUF       MAXBLOCK
+#define MAXBUF       2*MAXBLOCK
 #define EOS           0
 
 /*

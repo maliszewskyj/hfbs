@@ -165,7 +165,7 @@ proc RunStart { ncycles cycletime {mode velocity} {comments ""}} {
     set run(checktemp)  0
     set run(checkdop)   0
 
-    set ticks [ expr 1000 * $run(cyctime)]
+    set ticks [ expr 1000000 * $run(cyctime)]
 
     if [catch {acquire preset $ticks} result] {
 	return -code error "RunStart error: $result"
@@ -296,7 +296,8 @@ proc RunBuffer { bufno } {
     set run(checktemp)  $hfbsbuf($bufno,checktemp)
     set run(checkdop)   $hfbsbuf($bufno,checkdop)
 
-    set ticks [ expr 1000 * $run(cyctime)]
+    # Accumulate for requested number of microseconds
+    set ticks [ expr 1000000 * $run(cyctime)]
 
     if [catch {acquire preset $ticks} result] {
 	return -code error "RunStart error: $result"
@@ -546,11 +547,13 @@ proc RunProgress { } {
         }
 
 	catch {acquire scalers} scalers
-	lappend run(wbm) [lindex $scalers 1]
-	lappend run(tbm) [lindex $scalers 2]
-	set dcts [lindex $scalers 3]
-	set dfrq [expr $dcts / $livetime]
-	lappend run(dopfreq) $dfrq
+	lappend run(wbm) [lindex $scalers 0]
+	lappend run(tbm) [lindex $scalers 1]
+	#set dcts [lindex $scalers 3]
+	#set dfrq [expr $dcts / $livetime]
+	#lappend run(dopfreq) $dfrq
+	# NCM: Should somehow get this number from MATISSe
+	lappend run(dopfreq) 0
 
 	if {$run(readtemp)} {
 	    switch $tc(sensor) {

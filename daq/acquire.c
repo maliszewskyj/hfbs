@@ -55,8 +55,9 @@ static char rcsid[] = "$Id: acquire.c,v 2.0 2026/08/17 16:46:46 nickm Exp $";
 
 extern int errno;
 // char * host = "hfbsdaq.ncnr.nist.gov";
-char * daqserver = "129.6.120.54";
-#define SERVERPORT 10000
+char * daqserver = "129.6.120.54"; // VM-USB
+// char * daqserver "129.6.120.185"; // Matisse
+#define SERVERPORT 20000
 #define TBINDEFAULT  30
 
 #define NTCHAN   4096
@@ -419,12 +420,11 @@ int acq_setmode(Tcl_Interp * interp, int mode)
 
 }
 
-
-int acq_frames(int * nFrames)
+int acq_timer(int * time_usec)
 {
   int retn, val,len,opcode,prm,tmpval;
   int sockfd;
-  if (traceflag) printf("acquire frames\n");
+  if (traceflag) printf("acquire timer\n");
   
   sockfd = net_open(daqserver,NULL,SERVERPORT);
   if (sockfd < 0) {
@@ -432,13 +432,13 @@ int acq_frames(int * nFrames)
     return -1;
   }
 
-  tmpval = htonl(PRM_NFRAMES);
+  tmpval = htonl(PRM_ACCUM_US);
   sendPKG(sockfd,OP_CMD,CMD_GET,&tmpval,sizeof(tmpval));
   retn = recvPKG(sockfd,&len,&opcode,&prm,(char *)&val);
 
   net_close(sockfd);
   if (retn <= 0) return -1;
-  *nFrames = ntohl(val);
+  *time_usec = ntohl(val);
   return 1;
 }
 
@@ -470,7 +470,7 @@ int acq_preset(Tcl_Interp * interp, int objc, Tcl_Obj * objv[])
 {
   int retn,i;
   char buf[20];
-  int tmparr[2], presetms;
+  int tmparr[2], presetus;
   int len, opcode, prm;
   Tcl_Obj * optr;
   int sockfd;
@@ -478,13 +478,14 @@ int acq_preset(Tcl_Interp * interp, int objc, Tcl_Obj * objv[])
   if (traceflag) printf("acquire preset\n");
 
   if (objc < 1) {
-    Tcl_SetResult(interp,"Usage: acquire preset ?presetms?",TCL_STATIC);
+    Tcl_SetResult(interp,"Usage: acquire preset ?preset in usec?",TCL_STATIC);
     return TCL_ERROR;
   }
 
-  if (Tcl_GetIntFromObj(interp,objv[0],&presetms) != TCL_OK) return TCL_ERROR;
-  if ((presetms < 0) || (presetms > 3600000)) {
-    Tcl_SetResult(interp,"Presetms must be between 0 and 3600000",TCL_STATIC);
+  if (Tcl_GetIntFromObj(interp,objv[0],&presetus) != TCL_OK) return TCL_ERROR;
+  if ((presetus < 0) || (presetus > 3600000000)) {
+    Tcl_SetResult(interp,"Presetms must be between 0 and 3600000000",
+		  TCL_STATIC);
     return TCL_ERROR;
   }
   
@@ -496,7 +497,7 @@ int acq_preset(Tcl_Interp * interp, int objc, Tcl_Obj * objv[])
   }
 
   tmparr[0] = htonl(PRM_TPRESET);
-  tmparr[1] = htonl(presetms);
+  tmparr[1] = htonl(presetus);
   sendPKG(sockfd,OP_CMD,CMD_SET,tmparr,sizeof(tmparr));
   net_close(sockfd);
   Tcl_SetResult(interp,"Set server preset to requested number of ms",TCL_STATIC);
@@ -528,7 +529,12 @@ int acq_scalers(Tcl_Interp * interp, int objc, Tcl_Obj * objv[])
   retn = recvPKG(sockfd,&len,&opcode,&prm,(char *)scalers);
   net_close(sockfd);
   optr = Tcl_NewListObj(0,NULL);
-  for (i=0;i<16;i++) {
+  memset(scalers,0,sizeof(scalers));
+  /*
+    For MATISSe version we're only sending and receiving wbm
+    (white beam monitor) and tbm (transmitted beam monitor)
+   */
+  for (i=0;i<2;i++) {
       // Fix byte order 
       scalers[i] = ntohl(scalers[i]);
       Tcl_ListObjAppendElement(interp,optr,Tcl_NewIntObj(scalers[i]));
@@ -984,25 +990,18 @@ int Tcl_Acquire(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj * o
     }
     return TCL_OK;
   } else if (!strcmp(strval,"timer")) {
-    retn = acq_frames(&val);
+	// Return live time in seconds
+    retn = acq_timer(&val);
     if (retn > 0) {
-      fval = val * timbin * 1e-6;
+      fval = val * 1e-6;
       live_time = fval; //
 
       Tcl_SetObjResult(interp,Tcl_NewDoubleObj(fval));
       return TCL_OK;
     }
-    Tcl_SetResult(interp,"Trouble read number of frames for timer",TCL_STATIC);
+    Tcl_SetResult(interp,"Trouble read accumulated time in usec",TCL_STATIC);
     return TCL_ERROR;
-  } else if (!strcmp(strval,"frames")) {
-    retn = acq_frames(&val);
-    if (retn>0) {
-      Tcl_SetObjResult(interp,Tcl_NewIntObj(val));
-      return TCL_OK;
-    }
     
-    Tcl_SetResult(interp,"Trouble reading number of frames",TCL_STATIC);
-    return TCL_ERROR;    
   } else if (!strcmp(strval,"scalers")) {
     return acq_scalers(interp,(objc-2), (objv+2));
   } else if (!strcmp(strval,"timebin")) {

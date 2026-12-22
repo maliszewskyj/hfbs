@@ -4,7 +4,7 @@
 #
 # Author: N. C. Maliszewskyj, NIST Center for Neutron Research
 #
-# $Id: hfbs,v 1.19 2006/11/28 22:16:16 gaspar Exp $
+# $Id: hfbs,v 1.19 2026/08/28 22:16:16 nickm Exp $
 ###############################################################################
 # 
 # Global variables
@@ -458,7 +458,7 @@ proc Integrate { } {
     #ydet set [mtx list hvec x]
     ydet set [share dsum]
     catch {.sum.l configure -text [ListSum]}
-    set ydet(0) 0 ;# Kludge for high counts in monitor channel
+    #set ydet(0) 0 ;# Kludge for high counts in monitor channel
     PutText ""
     BusyCursorOff
     update
@@ -961,18 +961,18 @@ proc DopplerDialogBuild { } {
 
     set tF1 [frame .doppler.f1 -bd 2 -relief ridge]
     set s0 [label .doppler.setl -text "Desired Dynamic Range:"]
-    set s1 [radiobutton .doppler.set11 -text "11 ueV (15 Hz)" \
-		-variable control(dopspeed) -value 15.0 ]
-    set s2 [radiobutton .doppler.set17 -text "15 ueV (22 Hz)" \
-		-variable control(dopspeed) -value 22.0 ]
-    set s3 [radiobutton .doppler.set35 -text "35 ueV (50 Hz)" \
-		-variable control(dopspeed) -value 50.0 ]
+    set s1 [radiobutton .doppler.set11 -text "11 ueV (150 rpm)" \
+		-variable control(dopspeed) -value 150.0 ]
+    set s2 [radiobutton .doppler.set17 -text "15 ueV (264 rpm)" \
+		-variable control(dopspeed) -value 264.0  ]
+    set s3 [radiobutton .doppler.set35 -text "35 ueV (600 rpm)" \
+		-variable control(dopspeed) -value 600.0 ]
 
     set tF2 [frame .doppler.f2 -bd 2 -relief ridge]
     set s4 [label .doppler.set2 -text "Stop Doppler (Brake)"]
-    set s5 [radiobutton .doppler.set05 -text "Brake  ( 5 Hz)" \
-		-variable control(dopspeed) -value  5.0 ]
-    set s6 [radiobutton .doppler.set00 -text "Brake  ( 0 Hz)" \
+    set s5 [radiobutton .doppler.set05 -text "Brake  ( 60 rpm)" \
+		-variable control(dopspeed) -value  60.0 ]
+    set s6 [radiobutton .doppler.set00 -text "Brake  (  0 rpm)" \
 		-variable control(dopspeed) -value  0.0 ]
 
     set sE [button .doppler.enable -text "Enable" -command DopplerEnable]

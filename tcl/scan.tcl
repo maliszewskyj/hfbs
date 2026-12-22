@@ -299,7 +299,7 @@ proc ScanStartPoint { } {
     # Clear remote histogram
     catch {acquire clear}
 
-    set ticks [ expr 1000 * $run(cyctime)]
+    set ticks [ expr 1000000 * $run(cyctime)]
 
     if [catch {acquire preset $ticks} result] {
 	return -code error "ScanStartPoint error: $result"
@@ -332,7 +332,7 @@ proc ScanProgressPoint { } {
     }
     if {$counting} {
 	# We're not done, poll again
-	set time(run,id) [after 5000 ScanProgressPoint]
+	set time(run,id) [after 1000 ScanProgressPoint]
 	return $action(doingrun)
     } else {
 	return [ScanFinishPoint]
@@ -374,8 +374,8 @@ proc ScanFinishPoint { } {
     set run(tottime)  [expr $run(tottime) + $run(interval)]
 
     catch {acquire scalers} scalers
-    set run(wbm) [lindex $scalers 1]
-    set run(tbm) [lindex $scalers 2]
+    set run(wbm) [lindex $scalers 0]
+    set run(tbm) [lindex $scalers 1]
 
     # Distill the data down to what we actually want to keep
     # vvvvvvvvvvvvvvvvvvvv
